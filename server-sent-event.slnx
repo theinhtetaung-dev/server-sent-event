@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/server-sent-event.ConsoleExample/">
+    <Project Path="server-sent-event.API/server-sent-event.API.csproj" />
+    <Project Path="server-sent-event.Console/server-sent-event.Console.csproj" />
+  </Folder>
+  <Folder Name="/server-sent-event.UIExample/">
+    <Project Path="server-sent-event.WebAPI/server-sent-event.WebAPI.csproj" Id="fb82fe27-aebb-4ada-bc5d-690acfba17c9" />
+  </Folder>
+  <Folder Name="/server-sent-event.UIExample/server-sent-event.UI/" />
+</Solution>
