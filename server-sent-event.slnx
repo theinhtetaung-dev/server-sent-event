@@ -1,10 +1,11 @@
 <Solution>
-  <Folder Name="/server-sent-event.ConsoleExample/">
-    <Project Path="server-sent-event.API/server-sent-event.API.csproj" />
-    <Project Path="server-sent-event.Console/server-sent-event.Console.csproj" />
+  <Folder Name="/server-sent-event/">
+    <Project Path="server-sennt-event.WebAPI/server-sennt-event.WebAPI.csproj" Id="73395a96-55ae-43b1-a16e-83c1eee23814" />
+    <Project Path="server-sent-event.DataAccess/server-sent-event.DataAccess.csproj" Id="4071a67c-8a8e-4006-bbef-2b44af3366a2" />
+    <Project Path="server-sent-event.Domain/server-sent-event.Domain.csproj" Id="a103e440-21ff-4385-81a9-522b4195b084" />
+    <Project Path="server-sent-event.MVC/server-sent-event.MVC.csproj" Id="025176f8-b482-4b52-9eae-60677d457717" />
   </Folder>
-  <Folder Name="/server-sent-event.UIExample/">
-    <Project Path="server-sent-event.WebAPI/server-sent-event.WebAPI.csproj" Id="fb82fe27-aebb-4ada-bc5d-690acfba17c9" />
+  <Folder Name="/server-sent-event/resources/">
+    <File Path="db.sql" />
   </Folder>
-  <Folder Name="/server-sent-event.UIExample/server-sent-event.UI/" />
 </Solution>

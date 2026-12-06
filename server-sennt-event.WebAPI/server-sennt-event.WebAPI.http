@@ -1,0 +1,6 @@
+@server_sennt_event.WebAPI_HostAddress = http://localhost:5235
+
+GET {{server_sennt_event.WebAPI_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

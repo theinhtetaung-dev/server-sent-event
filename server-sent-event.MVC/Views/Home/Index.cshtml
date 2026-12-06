@@ -1,0 +1,70 @@
+@{
+    ViewData["Title"] = "Realtime Products";
+}
+
+<div class="page-shell">
+    <header class="page-header">
+        <div>
+            <p class="eyebrow">Server-Sent Events Demo</p>
+            <h1>Realtime Product Manager</h1>
+            <p class="subtitle">Open this page in Chrome and Edge. A change in either browser appears in both.</p>
+        </div>
+        <div id="connectionStatus" class="connection-status connecting">
+            <span class="status-dot"></span>
+            <span id="connectionText">Connecting to updates...</span>
+        </div>
+    </header>
+
+    <section class="workspace">
+        <aside class="editor-card">
+            <div class="card-heading">
+                <div>
+                    <p class="section-kicker">Product editor</p>
+                    <h2 id="formTitle">Add a product</h2>
+                </div>
+                <button id="cancelButton" class="text-button" type="button" hidden>Cancel edit</button>
+            </div>
+            <form id="productForm">
+                <input id="productId" type="hidden" />
+                <label for="productName">Product name</label>
+                <input id="productName" maxlength="100" autocomplete="off" required />
+                <label for="description">Description</label>
+                <textarea id="description" maxlength="500" rows="4"></textarea>
+                <div class="field-row">
+                    <div>
+                        <label for="price">Price</label>
+                        <input id="price" type="number" min="0" step="0.01" required />
+                    </div>
+                    <div>
+                        <label for="stockQuantity">Stock</label>
+                        <input id="stockQuantity" type="number" min="0" step="1" required />
+                    </div>
+                </div>
+                <p id="formMessage" class="form-message" role="alert"></p>
+                <button id="saveButton" class="primary-button" type="submit">Save product</button>
+            </form>
+        </aside>
+
+        <section class="products-card">
+            <div class="card-heading">
+                <div>
+                    <p class="section-kicker">SQL Server data</p>
+                    <h2>Products <span id="productCount" class="count-badge">0</span></h2>
+                </div>
+                <button id="refreshButton" class="secondary-button" type="button">Refresh</button>
+            </div>
+            <div id="tableMessage" class="table-message">Loading products...</div>
+            <div class="table-wrap">
+                <table id="productsTable" hidden>
+                    <thead><tr><th>Product</th><th>Price</th><th>Stock</th><th>Updated</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+                    <tbody id="productsBody"></tbody>
+                </table>
+            </div>
+        </section>
+    </section>
+    <div id="updateToast" class="update-toast" role="status" aria-live="polite"></div>
+</div>
+
+<script>
+    window.productApiBaseUrl = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(ViewData["ApiBaseUrl"]));
+</script>

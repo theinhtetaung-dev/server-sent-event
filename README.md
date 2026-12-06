@@ -1,46 +1,70 @@
-# Server-Sent Events beginner example
+# Realtime Product CRUD with Server-Sent Events
 
-This solution demonstrates a one-way, live connection from an ASP.NET Core Web API to a JavaScript UI.
+This example uses ASP.NET Core, SQL Server, Entity Framework Core, MVC, and Server-Sent Events (SSE). A product change made in one browser is pushed to every other connected browser immediately.
 
-## Project structure
-
-```text
-server-sent-event.WebAPI/   ASP.NET Core API that sends SSE messages
-server-sent-event.UI/       HTML, CSS, and JavaScript user interface
-```
-
-## Run the example
-
-### 1. Start the Web API
-
-Open a terminal in the solution folder and run:
-
-```powershell
-dotnet run --project server-sent-event.WebAPI --launch-profile http
-```
-
-The SSE endpoint will be available at:
+## Projects
 
 ```text
-http://localhost:5260/api/notifications/stream
+server-sent-event.DataAccess   Scaffolded AppDbContext and TblProduct
+server-sent-event.Domain       Product DTOs, validation, and business logic
+server-sennt-event.WebAPI      CRUD API and multi-client SSE broadcasting
+server-sent-event.MVC          Browser UI
 ```
 
-### 2. Start the UI
+## Database
 
-Open a second terminal and run a simple static web server. For example, if Python is installed:
+The scaffolded model expects:
+
+```text
+Database: SSEDB
+Table:    dbo.Tbl_Products
+```
+
+The default connection string uses Windows Authentication:
+
+```text
+Server=localhost;Database=SSEDB;Trusted_Connection=True;TrustServerCertificate=True;
+```
+
+Change `ConnectionStrings:SseDatabase` in `server-sennt-event.WebAPI/appsettings.json` if your SQL Server uses a different instance or authentication method.
+
+## Run
+
+Open two terminals from the repository root.
+
+### 1. Web API
 
 ```powershell
-python -m http.server 5500 --directory server-sent-event.UI
+dotnet run --project server-sennt-event.WebAPI --launch-profile http
 ```
 
-Then visit `http://localhost:5500` and click **Connect**.
+API URL: `http://localhost:5235`
 
-> Do not open `index.html` directly from File Explorer. A local web server gives `fetch()` a normal HTTP origin and avoids browser restrictions.
+### 2. MVC UI
 
-## How it works
+```powershell
+dotnet run --project server-sent-event.MVC --launch-profile http
+```
 
-1. The UI calls the API with `fetch()`.
-2. The API keeps the HTTP response open.
-3. Every two seconds, the API writes one `data:` message and flushes it immediately.
-4. JavaScript reads the response stream, parses each message, and adds a notification card to the page.
-5. Clicking **Disconnect** cancels the request with `AbortController`.
+UI URL: `http://localhost:5277`
+
+## Test realtime updates
+
+1. Open `http://localhost:5277` in Chrome.
+2. Open the same URL in Microsoft Edge.
+3. Wait until both pages show **Live updates connected**.
+4. Create, edit, or delete a product in either browser.
+5. The other browser refreshes its product table automatically without a page reload.
+
+## API endpoints
+
+```text
+GET    /api/products
+GET    /api/products/{productId}
+POST   /api/products
+PUT    /api/products/{productId}
+DELETE /api/products/{productId}
+GET    /api/products/events
+```
+
+The `/api/products/events` endpoint keeps an HTTP connection open. After a successful create, update, or delete operation, the API broadcasts a `product-changed` event to every connected client.
