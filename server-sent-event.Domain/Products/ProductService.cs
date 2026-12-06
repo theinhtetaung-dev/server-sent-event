@@ -1,112 +1,159 @@
 using Microsoft.EntityFrameworkCore;
 using server_sent_event.DataAccess.AppDbContextModels;
+using server_sent_event.Shared.Results;
 
 namespace server_sent_event.Domain.Products;
 
 public sealed class ProductService(AppDbContext dbContext) : IProductService
 {
-    public async Task<GetProductsResponse> GetAllAsync(
-        GetProductsRequest request,
-        CancellationToken cancellationToken)
+    public async Task<Result<GetProductsResponse>> GetAllAsync(GetProductsRequest request, CancellationToken cancellationToken)
     {
-        Validate(request);
+        try
+        {
+            Validate(request);
+            List<ProductResponse> products = await dbContext.TblProducts.AsNoTracking()
+                .OrderByDescending(product => product.ProductId)
+                .Select(product => new ProductResponse
+                {
+                    ProductId = product.ProductId,
+                    ProductName = product.ProductName,
+                    Description = product.Description,
+                    Price = product.Price,
+                    StockQuantity = product.StockQuantity,
+                    CreatedAt = product.CreatedAt,
+                    UpdatedAt = product.UpdatedAt
+                })
+                .ToListAsync(cancellationToken);
 
-        List<ProductResponse> products = await dbContext.TblProducts
-            .AsNoTracking()
-            .OrderByDescending(product => product.ProductId)
-            .Select(product => new ProductResponse
+            var response = new GetProductsResponse { Products = products };
+            return Result<GetProductsResponse>.Success(response, "Products retrieved successfully.");
+        }
+        catch (ArgumentException exception)
+        {
+            return Result<GetProductsResponse>.ValidationError(exception.Message);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return Result<GetProductsResponse>.SystemError();
+        }
+    }
+
+    public async Task<Result<GetProductResponse>> GetByIdAsync(GetProductRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            Validate(request);
+            TblProduct? product = await dbContext.TblProducts.AsNoTracking()
+                .FirstOrDefaultAsync(item => item.ProductId == request.ProductId, cancellationToken);
+
+            if (product is null)
             {
-                ProductId = product.ProductId,
-                ProductName = product.ProductName,
-                Description = product.Description,
-                Price = product.Price,
-                StockQuantity = product.StockQuantity,
-                CreatedAt = product.CreatedAt,
-                UpdatedAt = product.UpdatedAt
-            })
-            .ToListAsync(cancellationToken);
+                return Result<GetProductResponse>.NotFound("Product was not found.");
+            }
 
-        return new GetProductsResponse { Products = products };
-    }
-
-    public async Task<GetProductResponse> GetByIdAsync(
-        GetProductRequest request,
-        CancellationToken cancellationToken)
-    {
-        Validate(request);
-
-        TblProduct? product = await dbContext.TblProducts
-            .AsNoTracking()
-            .FirstOrDefaultAsync(item => item.ProductId == request.ProductId, cancellationToken);
-
-        return new GetProductResponse
-        {
-            Product = product is null ? null : ToResponse(product)
-        };
-    }
-
-    public async Task<CreateProductResponse> CreateAsync(
-        CreateProductRequest request,
-        CancellationToken cancellationToken)
-    {
-        Validate(request);
-
-        var product = new TblProduct
-        {
-            ProductName = request.ProductName,
-            Description = request.Description,
-            Price = request.Price,
-            StockQuantity = request.StockQuantity,
-            CreatedAt = DateTime.Now
-        };
-
-        dbContext.TblProducts.Add(product);
-        await dbContext.SaveChangesAsync(cancellationToken);
-
-        return new CreateProductResponse { Product = ToResponse(product) };
-    }
-
-    public async Task<UpdateProductResponse> UpdateAsync(
-        UpdateProductRequest request,
-        CancellationToken cancellationToken)
-    {
-        Validate(request);
-
-        TblProduct? product = await dbContext.TblProducts
-            .FirstOrDefaultAsync(item => item.ProductId == request.ProductId, cancellationToken);
-
-        if (product is null)
-        {
-            return new UpdateProductResponse { Product = null };
+            var response = new GetProductResponse { Product = ToResponse(product) };
+            return Result<GetProductResponse>.Success(response, "Product retrieved successfully.");
         }
-
-        product.ProductName = request.ProductName;
-        product.Description = request.Description;
-        product.Price = request.Price;
-        product.StockQuantity = request.StockQuantity;
-        product.UpdatedAt = DateTime.Now;
-
-        await dbContext.SaveChangesAsync(cancellationToken);
-        return new UpdateProductResponse { Product = ToResponse(product) };
+        catch (ArgumentException exception)
+        {
+            return Result<GetProductResponse>.ValidationError(exception.Message);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return Result<GetProductResponse>.SystemError();
+        }
     }
 
-    public async Task<DeleteProductResponse> DeleteAsync(
-        DeleteProductRequest request,
-        CancellationToken cancellationToken)
+    public async Task<Result<CreateProductResponse>> CreateAsync(CreateProductRequest request, CancellationToken cancellationToken)
     {
-        Validate(request);
-
-        TblProduct? product = await dbContext.TblProducts
-            .FirstOrDefaultAsync(item => item.ProductId == request.ProductId, cancellationToken);
-
-        if (product is null)
+        try
         {
-            return new DeleteProductResponse { Deleted = false };
-        }
+            Validate(request);
+            var product = new TblProduct
+            {
+                ProductName = request.ProductName,
+                Description = request.Description,
+                Price = request.Price,
+                StockQuantity = request.StockQuantity,
+                CreatedAt = DateTime.Now
+            };
 
-        dbContext.TblProducts.Remove(product);
-        await dbContext.SaveChangesAsync(cancellationToken);
-        return new DeleteProductResponse { Deleted = true };
+            dbContext.TblProducts.Add(product);
+            await dbContext.SaveChangesAsync(cancellationToken);
+
+            var response = new CreateProductResponse { Product = ToResponse(product) };
+            return Result<CreateProductResponse>.Success(response, "Product created successfully.");
+        }
+        catch (ArgumentException exception)
+        {
+            return Result<CreateProductResponse>.ValidationError(exception.Message);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return Result<CreateProductResponse>.SystemError();
+        }
+    }
+
+    public async Task<Result<UpdateProductResponse>> UpdateAsync(UpdateProductRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            Validate(request);
+            TblProduct? product = await dbContext.TblProducts
+                .FirstOrDefaultAsync(item => item.ProductId == request.ProductId, cancellationToken);
+
+            if (product is null)
+            {
+                return Result<UpdateProductResponse>.NotFound("Product was not found.");
+            }
+
+            product.ProductName = request.ProductName;
+            product.Description = request.Description;
+            product.Price = request.Price;
+            product.StockQuantity = request.StockQuantity;
+            product.UpdatedAt = DateTime.Now;
+            await dbContext.SaveChangesAsync(cancellationToken);
+
+            var response = new UpdateProductResponse { Product = ToResponse(product) };
+            return Result<UpdateProductResponse>.Success(response, "Product updated successfully.");
+        }
+        catch (ArgumentException exception)
+        {
+            return Result<UpdateProductResponse>.ValidationError(exception.Message);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return Result<UpdateProductResponse>.SystemError();
+        }
+    }
+
+    public async Task<Result<DeleteProductResponse>> DeleteAsync(DeleteProductRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            Validate(request);
+            TblProduct? product = await dbContext.TblProducts
+                .FirstOrDefaultAsync(item => item.ProductId == request.ProductId, cancellationToken);
+
+            if (product is null)
+            {
+                return Result<DeleteProductResponse>.NotFound("Product was not found.");
+            }
+
+            dbContext.TblProducts.Remove(product);
+            await dbContext.SaveChangesAsync(cancellationToken);
+
+            var response = new DeleteProductResponse { Deleted = true };
+            return Result<DeleteProductResponse>.Success(response, "Product deleted successfully.");
+        }
+        catch (ArgumentException exception)
+        {
+            return Result<DeleteProductResponse>.ValidationError(exception.Message);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            return Result<DeleteProductResponse>.SystemError();
+        }
     }
 
     private static ProductResponse ToResponse(TblProduct product)
@@ -123,10 +170,7 @@ public sealed class ProductService(AppDbContext dbContext) : IProductService
         };
     }
 
-    private static void Validate(GetProductsRequest request)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-    }
+    private static void Validate(GetProductsRequest request) => ArgumentNullException.ThrowIfNull(request);
 
     private static void Validate(GetProductRequest request)
     {
@@ -159,11 +203,7 @@ public sealed class ProductService(AppDbContext dbContext) : IProductService
         ValidatePositiveNumber(request.ProductId, "Product ID");
     }
 
-    private static string? ValidateString(
-        string? value,
-        string fieldName,
-        int maxLength,
-        bool isRequired = false)
+    private static string? ValidateString(string? value, string fieldName, int maxLength, bool isRequired = false)
     {
         if (string.IsNullOrWhiteSpace(value))
         {
@@ -176,7 +216,6 @@ public sealed class ProductService(AppDbContext dbContext) : IProductService
         }
 
         string normalizedValue = value.Trim();
-
         if (normalizedValue.Length > maxLength)
         {
             throw new ArgumentException($"{fieldName} cannot be longer than {maxLength} characters.");

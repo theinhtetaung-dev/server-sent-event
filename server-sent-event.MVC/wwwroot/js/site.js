@@ -32,7 +32,7 @@ async function loadProducts() {
         const response = await fetch(productsUrl);
         await ensureSuccess(response);
         const result = await response.json();
-        products = result.products;
+        products = result.data.products;
         renderProducts();
     } catch (error) {
         productsTable.hidden = true;

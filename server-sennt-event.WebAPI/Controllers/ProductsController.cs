@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using server_sent_event.Domain.Products;
+using server_sent_event.Shared.Results;
 using server_sennt_event.WebAPI.Realtime;
 
 namespace server_sennt_event.WebAPI.Controllers;
@@ -11,82 +12,85 @@ public sealed class ProductsController(
     ProductEventBroker eventBroker) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<GetProductsResponse>> GetAll(CancellationToken cancellationToken)
+    public async Task<ActionResult<Result<GetProductsResponse>>> GetAll(CancellationToken cancellationToken)
     {
         var request = new GetProductsRequest();
-        return Ok(await productService.GetAllAsync(request, cancellationToken));
+        Result<GetProductsResponse> result = await productService.GetAllAsync(request, cancellationToken);
+        return ToActionResult(result);
     }
 
     [HttpGet("{productId:int}")]
-    public async Task<ActionResult<GetProductResponse>> GetById(
+    public async Task<ActionResult<Result<GetProductResponse>>> GetById(
         int productId,
         CancellationToken cancellationToken)
     {
         var request = new GetProductRequest { ProductId = productId };
-        GetProductResponse response = await productService.GetByIdAsync(request, cancellationToken);
-        return response.Product is null ? NotFound() : Ok(response);
+        Result<GetProductResponse> result = await productService.GetByIdAsync(request, cancellationToken);
+        return ToActionResult(result);
     }
 
     [HttpPost]
-    public async Task<ActionResult<CreateProductResponse>> Create(
+    public async Task<ActionResult<Result<CreateProductResponse>>> Create(
         CreateProductRequest request,
         CancellationToken cancellationToken)
     {
-        try
-        {
-            CreateProductResponse response = await productService.CreateAsync(request, cancellationToken);
-            ProductResponse product = response.Product;
-            Publish("created", product.ProductId, product);
+        Result<CreateProductResponse> result = await productService.CreateAsync(request, cancellationToken);
+        ProductResponse? product = result.Data?.Product;
 
-            return CreatedAtAction(nameof(GetById), new { productId = product.ProductId }, response);
-        }
-        catch (ArgumentException exception)
+        if (!result.IsSuccess || product is null)
         {
-            return BadRequest(new { message = exception.Message });
+            return ToActionResult(result);
         }
+
+        Publish("created", product.ProductId, product);
+        return CreatedAtAction(nameof(GetById), new { productId = product.ProductId }, result);
     }
 
     [HttpPut("{productId:int}")]
-    public async Task<ActionResult<UpdateProductResponse>> Update(
+    public async Task<ActionResult<Result<UpdateProductResponse>>> Update(
         int productId,
         UpdateProductRequest request,
         CancellationToken cancellationToken)
     {
-        try
+        request.ProductId = productId;
+        Result<UpdateProductResponse> result = await productService.UpdateAsync(request, cancellationToken);
+        ProductResponse? product = result.Data?.Product;
+
+        if (result.IsSuccess && product is not null)
         {
-            request.ProductId = productId;
-            UpdateProductResponse response = await productService.UpdateAsync(request, cancellationToken);
-            ProductResponse? product = response.Product;
-
-            if (product is null)
-            {
-                return NotFound();
-            }
-
             Publish("updated", product.ProductId, product);
-            return Ok(response);
         }
-        catch (ArgumentException exception)
-        {
-            return BadRequest(new { message = exception.Message });
-        }
+
+        return ToActionResult(result);
     }
 
     [HttpDelete("{productId:int}")]
-    public async Task<ActionResult<DeleteProductResponse>> Delete(
+    public async Task<ActionResult<Result<DeleteProductResponse>>> Delete(
         int productId,
         CancellationToken cancellationToken)
     {
         var request = new DeleteProductRequest { ProductId = productId };
-        DeleteProductResponse response = await productService.DeleteAsync(request, cancellationToken);
+        Result<DeleteProductResponse> result = await productService.DeleteAsync(request, cancellationToken);
 
-        if (!response.Deleted)
+        if (result.IsSuccess)
         {
-            return NotFound();
+            Publish("deleted", productId, null);
         }
 
-        Publish("deleted", productId, null);
-        return Ok(response);
+        return ToActionResult(result);
+    }
+
+    private ActionResult<Result<T>> ToActionResult<T>(Result<T> result)
+    {
+        return result.Status switch
+        {
+            ResultStatus.Success => Ok(result),
+            ResultStatus.NotFound => NotFound(result),
+            ResultStatus.ValidationError => BadRequest(result),
+            ResultStatus.Failure => BadRequest(result),
+            ResultStatus.SystemError => StatusCode(StatusCodes.Status500InternalServerError, result),
+            _ => StatusCode(StatusCodes.Status500InternalServerError, result)
+        };
     }
 
     private void Publish(string action, int productId, ProductResponse? product)

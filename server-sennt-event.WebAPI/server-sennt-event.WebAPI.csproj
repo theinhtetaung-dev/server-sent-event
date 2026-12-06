@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\server-sent-event.Domain\server-sent-event.Domain.csproj" />
+    <ProjectReference Include="..\server-sent-event.Shared\server-sent-event.Shared.csproj" />
   </ItemGroup>
 
 </Project>

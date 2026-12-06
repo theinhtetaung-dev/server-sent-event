@@ -1,24 +1,26 @@
+using server_sent_event.Shared.Results;
+
 namespace server_sent_event.Domain.Products;
 
 public interface IProductService
 {
-    Task<GetProductsResponse> GetAllAsync(
+    Task<Result<GetProductsResponse>> GetAllAsync(
         GetProductsRequest request,
         CancellationToken cancellationToken);
 
-    Task<GetProductResponse> GetByIdAsync(
+    Task<Result<GetProductResponse>> GetByIdAsync(
         GetProductRequest request,
         CancellationToken cancellationToken);
 
-    Task<CreateProductResponse> CreateAsync(
+    Task<Result<CreateProductResponse>> CreateAsync(
         CreateProductRequest request,
         CancellationToken cancellationToken);
 
-    Task<UpdateProductResponse> UpdateAsync(
+    Task<Result<UpdateProductResponse>> UpdateAsync(
         UpdateProductRequest request,
         CancellationToken cancellationToken);
 
-    Task<DeleteProductResponse> DeleteAsync(
+    Task<Result<DeleteProductResponse>> DeleteAsync(
         DeleteProductRequest request,
         CancellationToken cancellationToken);
 }
