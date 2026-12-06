@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SSE Notifications</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <main class="notification-app">
+        <header class="page-header">
+            <p class="eyebrow">Server-Sent Events Demo</p>
+            <h1>Live Notifications</h1>
+            <p class="description">The Web API sends a new notification every two seconds.</p>
+        </header>
+
+        <section class="connection-panel" aria-label="Connection controls">
+            <div class="status-row">
+                <span id="statusDot" class="status-dot"></span>
+                <span id="statusText">Disconnected</span>
+            </div>
+
+            <div class="button-row">
+                <button id="connectButton" class="button button-primary" type="button">Connect</button>
+                <button id="disconnectButton" class="button button-secondary" type="button" disabled>Disconnect</button>
+            </div>
+        </section>
+
+        <section class="notifications-section" aria-labelledby="notificationsTitle">
+            <div class="section-heading">
+                <h2 id="notificationsTitle">Notifications</h2>
+                <button id="clearButton" class="clear-button" type="button">Clear all</button>
+            </div>
+
+            <p id="emptyMessage" class="empty-message">Connect to the server to receive notifications.</p>
+            <div id="notificationList" class="notification-list" aria-live="polite"></div>
+        </section>
+    </main>
+
+    <script src="js/app.js"></script>
+</body>
+</html>

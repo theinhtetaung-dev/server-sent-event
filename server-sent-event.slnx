@@ -3,6 +3,10 @@
     <Project Path="server-sent-event.API/server-sent-event.API.csproj" />
     <Project Path="server-sent-event.Console/server-sent-event.Console.csproj" />
   </Folder>
+  <Folder Name="/server-sent-event.UIExample/">
+    <Project Path="server-sent-event.WebAPI/server-sent-event.WebAPI.csproj" />
+  </Folder>
+  <Folder Name="/server-sent-event.UIExample/server-sent-event.UI/" />
   <Folder Name="/server-sent-event/">
     <Project Path="server-sennt-event.WebAPI/server-sennt-event.WebAPI.csproj" Id="73395a96-55ae-43b1-a16e-83c1eee23814" />
     <Project Path="server-sent-event.DataAccess/server-sent-event.DataAccess.csproj" Id="4071a67c-8a8e-4006-bbef-2b44af3366a2" />
