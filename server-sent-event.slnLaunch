@@ -1,0 +1,16 @@
+[
+  {
+    "Name": "Console + API",
+    "Projects": [
+      {
+        "Path": "server-sent-event.API\\server-sent-event.API.csproj",
+        "Action": "Start",
+        "DebugTarget": "https"
+      },
+      {
+        "Path": "server-sent-event.Console\\server-sent-event.Console.csproj",
+        "Action": "Start"
+      }
+    ]
+  }
+]

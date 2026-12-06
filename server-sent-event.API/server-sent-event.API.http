@@ -1,0 +1,6 @@
+@server_sent_event.API_HostAddress = http://localhost:5190
+
+GET {{server_sent_event.API_HostAddress}}/api/notifications/stream
+Accept: text/event-stream
+
+###
